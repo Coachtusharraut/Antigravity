@@ -3,10 +3,13 @@
   if (!slides.length) return;
 
   const viewport = document.querySelector('.deck-viewport');
+  const stageFrame = document.getElementById('stage-frame');
   const progressFill = document.getElementById('progress-fill');
   const counterEl = document.getElementById('slide-counter');
+  const stepPill = document.getElementById('step-pill');
   const prevBtn = document.getElementById('btn-prev');
   const nextBtn = document.getElementById('btn-next');
+  const revealAllBtn = document.getElementById('btn-reveal-all');
   const gridBtn = document.getElementById('btn-grid');
   const notesBtn = document.getElementById('btn-notes');
   const fsBtn = document.getElementById('btn-fs');
@@ -19,6 +22,7 @@
   const daySwitcher = document.getElementById('day-switcher');
 
   let currentIndex = 0;
+  let currentStep = 0;
   let idleTimer = null;
 
   function parseHash() {
@@ -28,6 +32,45 @@
       if (idx >= 0 && idx < slides.length) return idx;
     }
     return 0;
+  }
+
+  function getMaxStep(slide) {
+    let max = 0;
+    slide.querySelectorAll('[data-step]').forEach((el) => {
+      const s = parseInt(el.dataset.step, 10);
+      if (!Number.isNaN(s) && s > max) max = s;
+    });
+    return max;
+  }
+
+  function applyStepVisibility(slide, step) {
+    slide.querySelectorAll('[data-step]').forEach((el) => {
+      const s = parseInt(el.dataset.step, 10);
+      if (s <= step) {
+        el.classList.add('is-revealed');
+      } else {
+        el.classList.remove('is-revealed');
+      }
+    });
+  }
+
+  function updateStepUI(slide) {
+    const maxStep = getMaxStep(slide);
+    if (stepPill) {
+      if (maxStep > 0) {
+        stepPill.hidden = false;
+        stepPill.textContent = `${currentStep}/${maxStep}`;
+        stepPill.title = `Reveal step ${currentStep} of ${maxStep} (press → / Space to reveal next, A to show all)`;
+      } else {
+        stepPill.hidden = true;
+      }
+    }
+    if (revealAllBtn) {
+      revealAllBtn.hidden = maxStep === 0;
+      const allDone = currentStep >= maxStep;
+      revealAllBtn.setAttribute('aria-pressed', String(allDone));
+      revealAllBtn.title = allDone ? 'Reset step-by-step (A)' : 'Reveal all items on slide (A)';
+    }
   }
 
   function decodeNearby(idx) {
@@ -41,7 +84,7 @@
     }
   }
 
-  function setActiveSlide(idx, direction = 0, updateHash = true) {
+  function setActiveSlide(idx, direction = 0, updateHash = true, startAtEndStep = false) {
     if (idx < 0 || idx >= slides.length) return;
     currentIndex = idx;
 
@@ -61,6 +104,11 @@
       }
     });
 
+    const activeSlide = slides[idx];
+    const maxStep = getMaxStep(activeSlide);
+    currentStep = startAtEndStep ? maxStep : 0;
+    applyStepVisibility(activeSlide, currentStep);
+    updateStepUI(activeSlide);
     decodeNearby(idx);
 
     const num = idx + 1;
@@ -68,19 +116,19 @@
     const pct = ((num / total) * 100).toFixed(2) + '%';
     if (progressFill) progressFill.style.setProperty('--progress', pct);
 
-    const ref = slides[idx].dataset.canvaSlide ? ` · #S${slides[idx].dataset.canvaSlide}` : '';
+    const ref = activeSlide.dataset.canvaSlide ? ` · #S${activeSlide.dataset.canvaSlide}` : '';
     if (counterEl) {
       counterEl.textContent = `${String(num).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
       counterEl.title = `Slide ${num} of ${total}${ref}`;
     }
 
     if (prevBtn) {
-      const atStart = idx === 0;
+      const atStart = idx === 0 && currentStep === 0;
       prevBtn.disabled = atStart;
       prevBtn.setAttribute('aria-disabled', String(atStart));
     }
     if (nextBtn) {
-      const atEnd = idx === total - 1;
+      const atEnd = idx === total - 1 && currentStep >= maxStep;
       nextBtn.disabled = atEnd;
       nextBtn.setAttribute('aria-disabled', String(atEnd));
     }
@@ -92,7 +140,7 @@
     }
 
     if (announcer) {
-      const title = slides[idx].dataset.title || `Slide ${num}`;
+      const title = activeSlide.dataset.title || `Slide ${num}`;
       announcer.textContent = `Slide ${num} of ${total}: ${title}`;
     }
 
@@ -108,12 +156,65 @@
     }
   }
 
-  function nextSlide() {
-    if (currentIndex < slides.length - 1) setActiveSlide(currentIndex + 1, 1);
+  function refreshNavDisabled() {
+    const activeSlide = slides[currentIndex];
+    const maxStep = getMaxStep(activeSlide);
+    if (prevBtn) {
+      const atStart = currentIndex === 0 && currentStep === 0;
+      prevBtn.disabled = atStart;
+      prevBtn.setAttribute('aria-disabled', String(atStart));
+    }
+    if (nextBtn) {
+      const atEnd = currentIndex === slides.length - 1 && currentStep >= maxStep;
+      nextBtn.disabled = atEnd;
+      nextBtn.setAttribute('aria-disabled', String(atEnd));
+    }
   }
 
-  function prevSlide() {
-    if (currentIndex > 0) setActiveSlide(currentIndex - 1, -1);
+  function nextAction(skipFragments = false) {
+    const activeSlide = slides[currentIndex];
+    const maxStep = getMaxStep(activeSlide);
+    if (!skipFragments && currentStep < maxStep) {
+      currentStep += 1;
+      applyStepVisibility(activeSlide, currentStep);
+      updateStepUI(activeSlide);
+      refreshNavDisabled();
+      if (announcer) {
+        const revealed = Array.from(activeSlide.querySelectorAll(`[data-step="${currentStep}"]`))
+          .map((el) => el.textContent.trim())
+          .filter(Boolean)
+          .join(' ');
+        if (revealed) announcer.textContent = revealed;
+      }
+      return;
+    }
+    if (currentIndex < slides.length - 1) {
+      setActiveSlide(currentIndex + 1, 1, true, false);
+    }
+  }
+
+  function prevAction(skipFragments = false) {
+    const activeSlide = slides[currentIndex];
+    if (!skipFragments && currentStep > 0) {
+      currentStep -= 1;
+      applyStepVisibility(activeSlide, currentStep);
+      updateStepUI(activeSlide);
+      refreshNavDisabled();
+      return;
+    }
+    if (currentIndex > 0) {
+      setActiveSlide(currentIndex - 1, -1, true, !skipFragments);
+    }
+  }
+
+  function toggleRevealAll() {
+    const activeSlide = slides[currentIndex];
+    const maxStep = getMaxStep(activeSlide);
+    if (maxStep === 0) return;
+    currentStep = currentStep < maxStep ? maxStep : 0;
+    applyStepVisibility(activeSlide, currentStep);
+    updateStepUI(activeSlide);
+    refreshNavDisabled();
   }
 
   function buildOverview() {
@@ -136,7 +237,7 @@
 
       btn.append(head, title);
       btn.addEventListener('click', () => {
-        setActiveSlide(i, i > currentIndex ? 1 : -1);
+        setActiveSlide(i, i > currentIndex ? 1 : -1, true, false);
         overviewDialog.close();
       });
       frag.appendChild(btn);
@@ -204,8 +305,17 @@
     }, 3200);
   }
 
-  prevBtn?.addEventListener('click', prevSlide);
-  nextBtn?.addEventListener('click', nextSlide);
+  prevBtn?.addEventListener('click', (e) => prevAction(e.shiftKey));
+  nextBtn?.addEventListener('click', (e) => nextAction(e.shiftKey));
+  revealAllBtn?.addEventListener('click', toggleRevealAll);
+
+  // Click on slide canvas advances next (unless selecting text or clicking link/button)
+  stageFrame?.addEventListener('click', (e) => {
+    if (e.target.closest('a, button, dialog, [popover]')) return;
+    if (window.getSelection()?.toString()) return;
+    nextAction(false);
+  });
+
   gridBtn?.addEventListener('click', () => {
     buildOverview();
     overviewDialog?.showModal();
@@ -240,21 +350,26 @@
       case 'PageDown':
       case ' ':
         e.preventDefault();
-        nextSlide();
+        nextAction(e.shiftKey);
         break;
       case 'ArrowLeft':
       case 'ArrowUp':
       case 'PageUp':
         e.preventDefault();
-        prevSlide();
+        prevAction(e.shiftKey);
         break;
       case 'Home':
         e.preventDefault();
-        setActiveSlide(0, -1);
+        setActiveSlide(0, -1, true, false);
         break;
       case 'End':
         e.preventDefault();
-        setActiveSlide(slides.length - 1, 1);
+        setActiveSlide(slides.length - 1, 1, true, false);
+        break;
+      case 'a':
+      case 'A':
+        e.preventDefault();
+        toggleRevealAll();
         break;
       case 'f':
       case 'F':
@@ -296,8 +411,8 @@
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0) nextSlide();
-      else prevSlide();
+      if (dx < 0) nextAction(false);
+      else prevAction(false);
     }
   }, { passive: true });
 
@@ -306,9 +421,9 @@
   });
 
   window.addEventListener('hashchange', () => {
-    setActiveSlide(parseHash(), 0, false);
+    setActiveSlide(parseHash(), 0, false, false);
   });
 
-  setActiveSlide(parseHash(), 0, false);
+  setActiveSlide(parseHash(), 0, false, false);
   resetIdle();
 })();

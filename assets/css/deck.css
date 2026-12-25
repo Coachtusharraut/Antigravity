@@ -247,6 +247,16 @@ html, body {
   color: var(--gold);
 }
 
+.ctrl-btn[aria-pressed="true"] {
+  background: rgba(212, 227, 39, 0.2);
+  border-color: rgba(212, 227, 39, 0.45);
+  color: var(--lime);
+}
+
+.ctrl-btn[hidden] {
+  display: none;
+}
+
 .ctrl-btn:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -265,6 +275,28 @@ html, body {
   padding-inline: 12px;
 }
 
+/* Step-by-step progressive reveal fragments */
+[data-step] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+[data-step].is-revealed {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-step] {
+    transform: translateY(calc(10 * var(--u)));
+    transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
+  }
+  [data-step].is-revealed {
+    transform: translateY(0);
+    transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+  }
+}
+
 .slide-counter {
   font-variant-numeric: tabular-nums;
   font-size: 13px;
@@ -272,6 +304,22 @@ html, body {
   color: var(--gold);
   padding: 0 6px;
   white-space: nowrap;
+}
+
+.step-pill {
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--lime);
+  background: rgba(212, 227, 39, 0.14);
+  border: 1px solid rgba(212, 227, 39, 0.35);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.step-pill[hidden] {
+  display: none;
 }
 
 .ctrl-sep {

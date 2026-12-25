@@ -14,8 +14,13 @@ Day-wise interactive HTML presentations converted from Coach Tushar Raut's 195-s
 
 ## Presenter Shortcuts
 
-- `←` / `→` / `Space` — Previous / Next slide (or swipe left/right on mobile)
+- `→` / `Space` / Click Slide — Reveal next bullet, point, or diagram step (advances to next slide once complete)
+- `←` — Step back (or return to previous slide)
+- `Shift + →` / `Shift + ←` — Jump directly to next / previous slide (skip steps)
+- `A` — Toggle Show All items on the current slide
 - `F` — Toggle Fullscreen
 - `G` — Open Slide Overview Grid
 - `N` — Open Text Reader & Speaker Notes
 - `D` — Switch Day Presentation
+- Swipe left / right — Next / Previous step on touch devices
+
