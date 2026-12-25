@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5-Day Detox Presentations | Coach Tushar Raut</title>
+  <meta name="description" content="Day-wise interactive HTML presentations for Coach Tushar Raut's 5-Day Detox: Recharge Your Body program.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Roboto+Slab:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <style>
+    :root {
+      --navy: #001532;
+      --navy-deep: #000b1d;
+      --card: #061d42;
+      --gold: #ffde59;
+      --lime: #d4e327;
+      --white: #ffffff;
+      --muted: rgba(255, 255, 255, 0.78);
+      --border: rgba(255, 222, 89, 0.22);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at top, #04204a 0%, var(--navy) 45%, var(--navy-deep) 100%);
+      color: var(--white);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      line-height: 1.55;
+      min-block-size: 100dvh;
+    }
+    .wrap {
+      inline-size: min(1240px, 92vw);
+      margin-inline: auto;
+      padding-block: 36px 72px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 28px;
+      align-items: center;
+      padding: 32px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(6, 33, 74, 0.92), rgba(0, 15, 38, 0.96));
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+      margin-block-end: 40px;
+    }
+    .eyebrow {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(212, 227, 39, 0.16);
+      border: 1px solid rgba(212, 227, 39, 0.45);
+      color: var(--lime);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-block-end: 14px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-family: 'Roboto Slab', Georgia, serif;
+      font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3rem);
+      line-height: 1.15;
+      color: var(--gold);
+    }
+    .hero p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: clamp(1rem, 0.95rem + 0.3vw, 1.12rem);
+      max-inline-size: 62ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn-primary, .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 15px;
+      text-decoration: none;
+      transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+    .btn-primary {
+      background: var(--gold);
+      color: var(--navy);
+    }
+    .btn-primary:hover {
+      background: #ffe985;
+      transform: translateY(-2px);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .btn-secondary:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .hero-banner {
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 222, 89, 0.28);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+    .hero-banner img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-block-end: 22px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-family: 'Roboto Slab', Georgia, serif;
+      font-size: 1.65rem;
+      color: var(--white);
+    }
+    .shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    kbd {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: var(--gold);
+      font-family: inherit;
+      font-weight: 700;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+    .day-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .day-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+    }
+    .card-thumb-link {
+      position: relative;
+      display: block;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: var(--navy);
+    }
+    .card-thumb-link img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+    .card-badge, .card-count {
+      position: absolute;
+      inset-block-end: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+    }
+    .card-badge {
+      inset-inline-start: 10px;
+      background: rgba(0, 21, 50, 0.88);
+      color: var(--gold);
+      border: 1px solid rgba(255, 222, 89, 0.45);
+    }
+    .card-count {
+      inset-inline-end: 10px;
+      background: rgba(0, 0, 0, 0.72);
+      color: var(--white);
+    }
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      padding: 20px;
+      gap: 10px;
+    }
+    .card-body h3 {
+      margin: 0;
+      font-family: 'Roboto Slab', Georgia, serif;
+      font-size: 1.2rem;
+    }
+    .card-body h3 a {
+      color: var(--gold);
+      text-decoration: none;
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .card-topics {
+      margin: 4px 0 8px;
+      padding-inline-start: 18px;
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.88);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .card-cta {
+      margin-block-start: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: rgba(255, 222, 89, 0.14);
+      border: 1px solid rgba(255, 222, 89, 0.35);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    .card-cta:hover {
+      background: var(--gold);
+      color: var(--navy);
+    }
+    footer {
+      margin-block-start: 48px;
+      text-align: center;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+    @media (max-width: 860px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div>
+        <span class="eyebrow">Coach Tushar Raut · 6PH System</span>
+        <h1>5-Day Detox Presentation Hub</h1>
+        <p>Every slide, diagram, client transformation, and preparation checklist from your 195-slide Canva Detox deck — organized day-wise as responsive, presenter-ready HTML decks you can open anywhere.</p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="intro.html">Start Introduction (24 Slides) →</a>
+          <a class="btn-secondary" href="day-1.html">Jump to Day 1</a>
+        </div>
+      </div>
+      <div class="hero-banner">
+        <img src="assets/images/77fa423f10ba.webp" alt="5-Day Detox: Recharge Your Body — Coach Tushar Raut" width="1671" height="941" fetchpriority="high">
+      </div>
+    </header>
+
+    <main>
+      <div class="section-head">
+        <h2>Day-wise HTML Presentations (190 Content Slides)</h2>
+        <div class="shortcuts" aria-label="Presenter shortcuts">
+          <span><kbd>←</kbd> <kbd>→</kbd> Navigate</span>
+          <span><kbd>F</kbd> Fullscreen</span>
+          <span><kbd>G</kbd> Slide Grid</span>
+          <span><kbd>N</kbd> Reader View</span>
+          <span><kbd>D</kbd> Switch Day</span>
+        </div>
+      </div>
+      <section class="grid" aria-label="Day-wise presentations">
+        
+        <article class="day-card">
+          <a class="card-thumb-link" href="intro.html" aria-label="Open Introduction &amp; Pre-Day Prep">
+            <img src="assets/images/77fa423f10ba.webp" alt="Introduction &amp; Pre-Day Prep cover banner" width="1920" height="1080" fetchpriority="high">
+            <span class="card-badge">INTRODUCTION</span>
+            <span class="card-count">24 Slides</span>
+          </a>
+          <div class="card-body">
+            <h3><a href="intro.html">Introduction &amp; Pre-Day Prep</a></h3>
+            <p class="card-desc">Coach credentials, 6PH mission, course guidelines, FAQs &amp; Day 1 preparation</p>
+            <ul class="card-topics"><li>Coach Tushar Raut &amp; Awards</li><li>6PH Mission (10,000 Engineers)</li><li>Course Rules, FAQs &amp; Disclaimer</li><li>Prep for Day 1 (Soak Chickpeas)</li></ul>
+            <a class="card-cta" href="intro.html">Launch Presentation →</a>
+          </div>
+        </article>
+        <article class="day-card">
+          <a class="card-thumb-link" href="day-1.html" aria-label="Open Day 1 — The Cleanse Mindset">
+            <img src="assets/images/06a69997e78e.webp" alt="Day 1 — The Cleanse Mindset cover banner" width="1920" height="1080" loading="lazy">
+            <span class="card-badge">DAY 1</span>
+            <span class="card-count">18 Slides</span>
+          </a>
+          <div class="card-body">
+            <h3><a href="day-1.html">Day 1 — The Cleanse Mindset</a></h3>
+            <p class="card-desc">State of balance, how toxins enter &amp; exit, gut health, and Body Cleanse vs. Diet</p>
+            <ul class="card-topics"><li>Health = Balance vs. Imbalance</li><li>Organ Detox &amp; Elimination Diagram</li><li>Not a Diet — It&#x27;s a Body Cleanse!</li><li>Prep for Day 2 (Soak Cashews)</li></ul>
+            <a class="card-cta" href="day-1.html">Launch Presentation →</a>
+          </div>
+        </article>
+        <article class="day-card">
+          <a class="card-thumb-link" href="day-2.html" aria-label="Open Day 2 — Power of Greens &amp; The 6 NOs">
+            <img src="assets/images/fd5dfa3cf8ce.webp" alt="Day 2 — Power of Greens &amp; The 6 NOs cover banner" width="1920" height="1080" loading="lazy">
+            <span class="card-badge">DAY 2</span>
+            <span class="card-count">24 Slides</span>
+          </a>
+          <div class="card-body">
+            <h3><a href="day-2.html">Day 2 — Power of Greens &amp; The 6 NOs</a></h3>
+            <p class="card-desc">Food&#x27;s 5 functions vs. obstacles, the 6 foods to avoid, leafy greens, smoothies &amp; herbal tea</p>
+            <ul class="card-topics"><li>Food Functions vs. Obstacles</li><li>The 6 NO Rules (Oil, Sugar, Grain, Dairy...)</li><li>Power of Greens, Smoothies &amp; Herbal Tea</li><li>7 Client Stories &amp; Prep for Day 3</li></ul>
+            <a class="card-cta" href="day-2.html">Launch Presentation →</a>
+          </div>
+        </article>
+        <article class="day-card">
+          <a class="card-thumb-link" href="day-3.html" aria-label="Open Day 3 — Fiber, Fat Loss &amp; Detox">
+            <img src="assets/images/99fd47bb77f5.webp" alt="Day 3 — Fiber, Fat Loss &amp; Detox cover banner" width="1920" height="1080" loading="lazy">
+            <span class="card-badge">DAY 3</span>
+            <span class="card-count">26 Slides</span>
+          </a>
+          <div class="card-body">
+            <h3><a href="day-3.html">Day 3 — Fiber, Fat Loss &amp; Detox</a></h3>
+            <p class="card-desc">Role of fiber, DNA protection, whole vs. processed rules, fat loss &amp; transformation challenge</p>
+            <ul class="card-topics"><li>Role of Fiber &amp; 3 Fiber-Rich Foods</li><li>DNA Damage &amp; Rule 1 / Rule 2</li><li>Fat Stores Toxins &amp; Dangers of Obesity</li><li>Video Challenge &amp; Prep for Day 4</li></ul>
+            <a class="card-cta" href="day-3.html">Launch Presentation →</a>
+          </div>
+        </article>
+        <article class="day-card">
+          <a class="card-thumb-link" href="day-4.html" aria-label="Open Day 4 — Phytochemicals &amp; Colours">
+            <img src="assets/images/eee4d4a49595.webp" alt="Day 4 — Phytochemicals &amp; Colours cover banner" width="1920" height="1080" loading="lazy">
+            <span class="card-badge">DAY 4</span>
+            <span class="card-count">17 Slides</span>
+          </a>
+          <div class="card-body">
+            <h3><a href="day-4.html">Day 4 — Phytochemicals &amp; Colours</a></h3>
+            <p class="card-desc">Nature&#x27;s pharmacy, 3 roles of phytochemicals, Power of Colours &amp; self-cleaning system</p>
+            <ul class="card-topics"><li>Phytochemicals: Nature&#x27;s Pharmacy</li><li>Power of Colours (Red, Green, Purple, White)</li><li>Balance &amp; Self-Cleaning Body</li><li>Prep for Day 5 &amp; Course Rating</li></ul>
+            <a class="card-cta" href="day-4.html">Launch Presentation →</a>
+          </div>
+        </article>
+        <article class="day-card">
+          <a class="card-thumb-link" href="day-5-bonus.html" aria-label="Open Day 5 — Bonus Session &amp; 6 Pillars">
+            <img src="assets/images/cc42450d7181.webp" alt="Day 5 — Bonus Session &amp; 6 Pillars cover banner" width="1920" height="1080" loading="lazy">
+            <span class="card-badge">DAY 5 · BONUS</span>
+            <span class="card-count">81 Slides</span>
+          </a>
+          <div class="card-body">
+            <h3><a href="day-5-bonus.html">Day 5 — Bonus Session &amp; 6 Pillars</a></h3>
+            <p class="card-desc">Sustainable post-detox roadmap, 322 Cr body value, 3 disease warnings &amp; 6 Pillars of Health</p>
+            <ul class="card-topics"><li>5 Days/Month &amp; 1 Day/Week Plan</li><li>322 Crores Value &amp; 3 Warning Stages</li><li>6 Pillars of Total Health Deep Dive</li><li>Health Mastery Program &amp; 8 Bonuses</li></ul>
+            <a class="card-cta" href="day-5-bonus.html">Launch Presentation →</a>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      5-Day Detox: Recharge Your Body · Coach Tushar Raut (Health &amp; Nutrition Coach)
+    </footer>
+  </div>
+</body>
+</html>
