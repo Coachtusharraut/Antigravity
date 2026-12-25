@@ -10,28 +10,162 @@
   const prevBtn = document.getElementById('btn-prev');
   const nextBtn = document.getElementById('btn-next');
   const revealAllBtn = document.getElementById('btn-reveal-all');
+  const hideBtn = document.getElementById('btn-hide');
+  const editBtn = document.getElementById('btn-edit');
   const gridBtn = document.getElementById('btn-grid');
   const notesBtn = document.getElementById('btn-notes');
   const fsBtn = document.getElementById('btn-fs');
   const announcer = document.getElementById('slide-announcer');
+  const toastEl = document.getElementById('deck-toast');
+
+  const editBar = document.getElementById('edit-bar');
+  const editSavedStatus = document.getElementById('edit-saved-status');
+  const editResetBtn = document.getElementById('btn-edit-reset');
+  const editDoneBtn = document.getElementById('btn-edit-done');
 
   const overviewDialog = document.getElementById('slide-overview');
   const overviewGrid = document.getElementById('overview-grid');
+  const unhideAllBtn = document.getElementById('btn-unhide-all');
   const readerDialog = document.getElementById('slide-reader');
   const readerBody = document.getElementById('reader-body');
   const daySwitcher = document.getElementById('day-switcher');
 
+  const deckSlug = document.body.dataset.deckSlug || window.location.pathname.split('/').pop() || 'deck';
+  const HIDDEN_STORAGE_KEY = `detox_hidden_${deckSlug}`;
+  const EDITS_STORAGE_KEY = `detox_edits_${deckSlug}`;
+
   let currentIndex = 0;
   let currentStep = 0;
+  let editMode = false; // Strictly locked by default; only activated by pressing Edit button
   let idleTimer = null;
+  let toastTimer = null;
+
+  function readJsonStorage(key, fallback) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeJsonStorage(key, val) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(val));
+    } catch {
+      // Ignore storage quota/private mode errors gracefully
+    }
+  }
+
+  function getSlideKey(slide, idx) {
+    return slide.dataset.canvaSlide ? `S${slide.dataset.canvaSlide}` : `idx_${idx}`;
+  }
+
+  const hiddenList = readJsonStorage(HIDDEN_STORAGE_KEY, []);
+  const hiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
+  const editsMap = readJsonStorage(EDITS_STORAGE_KEY, {});
+  const originalBoxes = new Map();
+
+  function sanitizeHtmlFragment(htmlStr) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = htmlStr;
+    tpl.content.querySelectorAll('script, style, iframe, object, embed').forEach((el) => el.remove());
+    tpl.content.querySelectorAll('*').forEach((el) => {
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('spellcheck');
+      for (const attr of Array.from(el.attributes)) {
+        if (/^on/i.test(attr.name) || (attr.name === 'href' && /^javascript:/i.test(attr.value))) {
+          el.removeAttribute(attr.name);
+        }
+      }
+    });
+    return tpl.innerHTML;
+  }
+
+  function refreshSlideTitleFromDOM(slide) {
+    const textBoxes = Array.from(slide.querySelectorAll('.el-text')).sort(
+      (a, b) => (parseFloat(a.style.top) || 0) - (parseFloat(b.style.top) || 0)
+    );
+    if (!textBoxes.length) return;
+    let bestText = '';
+    for (const box of textBoxes) {
+      const txt = box.innerText.replace(/\s+/g, ' ').trim();
+      if (txt) {
+        bestText = txt;
+        break;
+      }
+    }
+    if (bestText) {
+      slide.dataset.title = bestText.length > 95 ? `${bestText.slice(0, 92)}...` : bestText;
+    }
+  }
+
+  // Snapshot original HTML and apply any saved local text edits
+  slides.forEach((slide, idx) => {
+    const key = getSlideKey(slide, idx);
+    const boxes = Array.from(slide.querySelectorAll('.el-text'));
+    originalBoxes.set(key, {
+      title: slide.dataset.title || `Slide ${idx + 1}`,
+      htmls: boxes.map((b) => b.innerHTML),
+    });
+    const savedBoxes = editsMap[key];
+    if (Array.isArray(savedBoxes)) {
+      boxes.forEach((box, bi) => {
+        if (typeof savedBoxes[bi] === 'string') {
+          box.innerHTML = sanitizeHtmlFragment(savedBoxes[bi]);
+        }
+      });
+      refreshSlideTitleFromDOM(slide);
+    }
+  });
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2600);
+  }
+
+  function isSlideHidden(idx) {
+    return hiddenSet.has(getSlideKey(slides[idx], idx));
+  }
+
+  function getVisibleIndices() {
+    const vis = [];
+    slides.forEach((_, i) => {
+      if (!isSlideHidden(i)) vis.push(i);
+    });
+    return vis;
+  }
+
+  function saveHiddenSet() {
+    writeJsonStorage(HIDDEN_STORAGE_KEY, Array.from(hiddenSet));
+  }
+
+  function saveEditsMap() {
+    writeJsonStorage(EDITS_STORAGE_KEY, editsMap);
+  }
+
+  function findNearestVisibleIndex(targetIdx) {
+    const vis = getVisibleIndices();
+    if (!vis.length) return 0;
+    if (!isSlideHidden(targetIdx)) return targetIdx;
+    const after = vis.find((i) => i >= targetIdx);
+    if (after !== undefined) return after;
+    return vis[vis.length - 1];
+  }
 
   function parseHash() {
     const m = window.location.hash.match(/^#slide-(\d+)$/);
     if (m) {
       const idx = parseInt(m[1], 10) - 1;
-      if (idx >= 0 && idx < slides.length) return idx;
+      if (idx >= 0 && idx < slides.length) return findNearestVisibleIndex(idx);
     }
-    return 0;
+    return findNearestVisibleIndex(0);
   }
 
   function getMaxStep(slide) {
@@ -84,6 +218,128 @@
     }
   }
 
+  function applyEditableToSlide(slide, enable) {
+    slide.querySelectorAll('[contenteditable]').forEach((el) => {
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('spellcheck');
+    });
+    if (!enable) return;
+    slide.querySelectorAll('.el-text').forEach((box) => {
+      box.querySelectorAll('.p-line:not([aria-hidden="true"]), .p-bullet-text').forEach((target) => {
+        const firstSpan = target.querySelector('span');
+        if (firstSpan) {
+          if (!target.style.fontFamily && firstSpan.style.fontFamily) target.style.fontFamily = firstSpan.style.fontFamily;
+          if (!target.style.fontWeight && firstSpan.style.fontWeight) target.style.fontWeight = firstSpan.style.fontWeight;
+          if (!target.style.color && firstSpan.style.color) target.style.color = firstSpan.style.color;
+        }
+        target.contentEditable = 'true';
+        target.setAttribute('spellcheck', 'true');
+      });
+    });
+  }
+
+  function serializeSlideEdits(idx) {
+    const slide = slides[idx];
+    const key = getSlideKey(slide, idx);
+    const boxes = Array.from(slide.querySelectorAll('.el-text'));
+    editsMap[key] = boxes.map((box) => sanitizeHtmlFragment(box.innerHTML));
+    saveEditsMap();
+    refreshSlideTitleFromDOM(slide);
+    if (editSavedStatus) editSavedStatus.textContent = 'Saved';
+  }
+
+  function setEditMode(enable) {
+    editMode = Boolean(enable);
+    stageFrame?.classList.toggle('is-editing', editMode);
+    if (editBtn) {
+      editBtn.setAttribute('aria-pressed', String(editMode));
+      editBtn.title = editMode ? 'Finish editing slide' : 'Edit this slide (locked unless pressed)';
+    }
+    if (editBar) editBar.hidden = !editMode;
+    slides.forEach((s, i) => applyEditableToSlide(s, editMode && i === currentIndex));
+    const activeSlide = slides[currentIndex];
+    const maxStep = getMaxStep(activeSlide);
+    if (editMode) {
+      if (maxStep > 0 && currentStep < maxStep) {
+        currentStep = maxStep;
+        applyStepVisibility(activeSlide, currentStep);
+        updateStepUI(activeSlide);
+        refreshNavDisabled();
+      }
+      if (editSavedStatus) editSavedStatus.textContent = 'Saved';
+      showToast('Edit access enabled — click any text on slide');
+    } else {
+      showToast('Edit access locked — presentation mode active');
+    }
+  }
+
+  function resetCurrentSlideEdits() {
+    const slide = slides[currentIndex];
+    const key = getSlideKey(slide, currentIndex);
+    const orig = originalBoxes.get(key);
+    if (!orig) return;
+    const boxes = Array.from(slide.querySelectorAll('.el-text'));
+    boxes.forEach((box, bi) => {
+      if (typeof orig.htmls[bi] === 'string') {
+        box.innerHTML = orig.htmls[bi];
+      }
+    });
+    slide.dataset.title = orig.title;
+    delete editsMap[key];
+    saveEditsMap();
+    applyEditableToSlide(slide, editMode);
+    const maxStep = getMaxStep(slide);
+    currentStep = editMode ? maxStep : 0;
+    applyStepVisibility(slide, currentStep);
+    updateStepUI(slide);
+    if (readerDialog?.open) populateReader(currentIndex);
+    if (overviewDialog?.open) buildOverview();
+    if (editSavedStatus) editSavedStatus.textContent = 'Reset';
+    showToast('Restored original slide text');
+  }
+
+  function refreshNavDisabled() {
+    const vis = getVisibleIndices();
+    const visPos = vis.indexOf(currentIndex);
+    const activeSlide = slides[currentIndex];
+    const maxStep = getMaxStep(activeSlide);
+    if (prevBtn) {
+      const atStart = visPos <= 0 && currentStep === 0;
+      prevBtn.disabled = atStart;
+      prevBtn.setAttribute('aria-disabled', String(atStart));
+    }
+    if (nextBtn) {
+      const atEnd = (visPos < 0 || visPos >= vis.length - 1) && currentStep >= maxStep;
+      nextBtn.disabled = atEnd;
+      nextBtn.setAttribute('aria-disabled', String(atEnd));
+    }
+  }
+
+  function updateCounterAndProgress(idx) {
+    const activeSlide = slides[idx];
+    const vis = getVisibleIndices();
+    const visPos = Math.max(0, vis.indexOf(idx));
+    const visTotal = Math.max(1, vis.length);
+    const visNum = visPos + 1;
+
+    const pct = ((visNum / visTotal) * 100).toFixed(2) + '%';
+    if (progressFill) progressFill.style.setProperty('--progress', pct);
+
+    const hiddenCount = slides.length - vis.length;
+    const ref = activeSlide.dataset.canvaSlide ? ` · #S${activeSlide.dataset.canvaSlide}` : '';
+    const hiddenNote = hiddenCount > 0 ? ` · ${hiddenCount} hidden` : '';
+    if (counterEl) {
+      counterEl.textContent = `${String(visNum).padStart(2, '0')} / ${String(visTotal).padStart(2, '0')}`;
+      counterEl.title = `Slide ${visNum} of ${visTotal}${ref}${hiddenNote}`;
+    }
+
+    if (overviewGrid) {
+      overviewGrid.querySelectorAll('.thumb-card').forEach((card, i) => {
+        card.setAttribute('data-current', i === idx ? 'true' : 'false');
+      });
+    }
+  }
+
   function setActiveSlide(idx, direction = 0, updateHash = true, startAtEndStep = false) {
     if (idx < 0 || idx >= slides.length) return;
     currentIndex = idx;
@@ -102,50 +358,25 @@
         slide.setAttribute('inert', '');
         slide.setAttribute('aria-hidden', 'true');
       }
+      applyEditableToSlide(slide, editMode && active);
     });
 
     const activeSlide = slides[idx];
     const maxStep = getMaxStep(activeSlide);
-    currentStep = startAtEndStep ? maxStep : 0;
+    currentStep = (editMode || startAtEndStep) ? maxStep : 0;
     applyStepVisibility(activeSlide, currentStep);
     updateStepUI(activeSlide);
     decodeNearby(idx);
-
-    const num = idx + 1;
-    const total = slides.length;
-    const pct = ((num / total) * 100).toFixed(2) + '%';
-    if (progressFill) progressFill.style.setProperty('--progress', pct);
-
-    const ref = activeSlide.dataset.canvaSlide ? ` · #S${activeSlide.dataset.canvaSlide}` : '';
-    if (counterEl) {
-      counterEl.textContent = `${String(num).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-      counterEl.title = `Slide ${num} of ${total}${ref}`;
-    }
-
-    if (prevBtn) {
-      const atStart = idx === 0 && currentStep === 0;
-      prevBtn.disabled = atStart;
-      prevBtn.setAttribute('aria-disabled', String(atStart));
-    }
-    if (nextBtn) {
-      const atEnd = idx === total - 1 && currentStep >= maxStep;
-      nextBtn.disabled = atEnd;
-      nextBtn.setAttribute('aria-disabled', String(atEnd));
-    }
-
-    if (overviewGrid) {
-      overviewGrid.querySelectorAll('.thumb-btn').forEach((btn, i) => {
-        btn.setAttribute('aria-current', i === idx ? 'true' : 'false');
-      });
-    }
+    updateCounterAndProgress(idx);
+    refreshNavDisabled();
 
     if (announcer) {
-      const title = activeSlide.dataset.title || `Slide ${num}`;
-      announcer.textContent = `Slide ${num} of ${total}: ${title}`;
+      const title = activeSlide.dataset.title || `Slide ${idx + 1}`;
+      announcer.textContent = title;
     }
 
     if (updateHash) {
-      const newHash = `#slide-${num}`;
+      const newHash = `#slide-${idx + 1}`;
       if (window.location.hash !== newHash) {
         history.replaceState(null, '', newHash);
       }
@@ -156,19 +387,52 @@
     }
   }
 
-  function refreshNavDisabled() {
-    const activeSlide = slides[currentIndex];
-    const maxStep = getMaxStep(activeSlide);
-    if (prevBtn) {
-      const atStart = currentIndex === 0 && currentStep === 0;
-      prevBtn.disabled = atStart;
-      prevBtn.setAttribute('aria-disabled', String(atStart));
+  function toggleHideSlide(targetIdx = currentIndex) {
+    const slide = slides[targetIdx];
+    const key = getSlideKey(slide, targetIdx);
+    const currentlyHidden = hiddenSet.has(key);
+    const vis = getVisibleIndices();
+
+    if (!currentlyHidden && vis.length <= 1) {
+      showToast('Cannot hide the last remaining visible slide');
+      return;
     }
-    if (nextBtn) {
-      const atEnd = currentIndex === slides.length - 1 && currentStep >= maxStep;
-      nextBtn.disabled = atEnd;
-      nextBtn.setAttribute('aria-disabled', String(atEnd));
+
+    if (currentlyHidden) {
+      hiddenSet.delete(key);
+      saveHiddenSet();
+      showToast(`Restored slide #S${slide.dataset.canvaSlide || targetIdx + 1} to presentation`);
+      updateCounterAndProgress(currentIndex);
+      refreshNavDisabled();
+      if (overviewDialog?.open) buildOverview();
+      return;
     }
+
+    // Hide slide
+    hiddenSet.add(key);
+    saveHiddenSet();
+    const newVis = getVisibleIndices();
+
+    if (targetIdx === currentIndex) {
+      const nextVis = newVis.find((i) => i > targetIdx);
+      const fallback = nextVis !== undefined ? nextVis : newVis[newVis.length - 1];
+      setActiveSlide(fallback, 1, true, false);
+    } else {
+      updateCounterAndProgress(currentIndex);
+      refreshNavDisabled();
+    }
+    if (overviewDialog?.open) buildOverview();
+    showToast('Slide hidden — restore anytime in Grid (G)');
+  }
+
+  function unhideAllSlides() {
+    if (!hiddenSet.size) return;
+    hiddenSet.clear();
+    saveHiddenSet();
+    updateCounterAndProgress(currentIndex);
+    refreshNavDisabled();
+    if (overviewDialog?.open) buildOverview();
+    showToast('All slides restored to presentation');
   }
 
   function nextAction(skipFragments = false) {
@@ -188,8 +452,12 @@
       }
       return;
     }
-    if (currentIndex < slides.length - 1) {
-      setActiveSlide(currentIndex + 1, 1, true, false);
+    const vis = getVisibleIndices();
+    const visPos = vis.indexOf(currentIndex);
+    if (visPos >= 0 && visPos < vis.length - 1) {
+      setActiveSlide(vis[visPos + 1], 1, true, false);
+    } else if (visPos < 0 && vis.length) {
+      setActiveSlide(findNearestVisibleIndex(currentIndex), 1, true, false);
     }
   }
 
@@ -202,8 +470,12 @@
       refreshNavDisabled();
       return;
     }
-    if (currentIndex > 0) {
-      setActiveSlide(currentIndex - 1, -1, true, !skipFragments);
+    const vis = getVisibleIndices();
+    const visPos = vis.indexOf(currentIndex);
+    if (visPos > 0) {
+      setActiveSlide(vis[visPos - 1], -1, true, !skipFragments);
+    } else if (visPos < 0 && vis.length) {
+      setActiveSlide(findNearestVisibleIndex(currentIndex), -1, true, false);
     }
   }
 
@@ -219,28 +491,91 @@
 
   function buildOverview() {
     if (!overviewGrid) return;
+    const vis = getVisibleIndices();
+    if (unhideAllBtn) {
+      if (hiddenSet.size > 0) {
+        unhideAllBtn.hidden = false;
+        unhideAllBtn.textContent = `Show ${hiddenSet.size} Hidden`;
+      } else {
+        unhideAllBtn.hidden = true;
+      }
+    }
+
     const frag = document.createDocumentFragment();
     slides.forEach((slide, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'thumb-btn';
-      btn.setAttribute('aria-current', i === currentIndex ? 'true' : 'false');
+      const hidden = isSlideHidden(i);
+      const key = getSlideKey(slide, i);
+      const edited = Boolean(editsMap[key]);
+
+      const card = document.createElement('div');
+      card.className = `thumb-card${hidden ? ' is-hidden' : ''}`;
+      card.setAttribute('data-current', i === currentIndex ? 'true' : 'false');
+
+      const jumpBtn = document.createElement('button');
+      jumpBtn.type = 'button';
+      jumpBtn.className = 'thumb-btn';
 
       const head = document.createElement('span');
       head.className = 'thumb-head';
-      const ref = slide.dataset.canvaSlide ? `#S${slide.dataset.canvaSlide}` : '';
-      head.innerHTML = `<span>Slide ${i + 1}</span><span>${ref}</span>`;
+      const visNum = vis.indexOf(i);
+      const leftSpan = document.createElement('span');
+      leftSpan.textContent = hidden ? 'Hidden' : `Slide ${visNum + 1}`;
+      const rightSpan = document.createElement('span');
+      rightSpan.style.display = 'inline-flex';
+      rightSpan.style.alignItems = 'center';
+      rightSpan.style.gap = '4px';
+      if (hidden) {
+        const hb = document.createElement('span');
+        hb.className = 'thumb-badge-hidden';
+        hb.textContent = 'HIDDEN';
+        rightSpan.appendChild(hb);
+      }
+      if (edited) {
+        const eb = document.createElement('span');
+        eb.className = 'thumb-badge-edited';
+        eb.textContent = 'EDITED';
+        rightSpan.appendChild(eb);
+      }
+      if (slide.dataset.canvaSlide) {
+        const rb = document.createElement('span');
+        rb.textContent = `#S${slide.dataset.canvaSlide}`;
+        rightSpan.appendChild(rb);
+      }
+      head.append(leftSpan, rightSpan);
 
       const title = document.createElement('span');
       title.className = 'thumb-title';
       title.textContent = slide.dataset.title || `Slide ${i + 1}`;
 
-      btn.append(head, title);
-      btn.addEventListener('click', () => {
+      jumpBtn.append(head, title);
+      jumpBtn.addEventListener('click', () => {
+        if (hidden) {
+          hiddenSet.delete(key);
+          saveHiddenSet();
+          showToast('Restored slide and opened');
+        }
         setActiveSlide(i, i > currentIndex ? 1 : -1, true, false);
         overviewDialog.close();
       });
-      frag.appendChild(btn);
+
+      const foot = document.createElement('div');
+      foot.className = 'thumb-foot';
+      const status = document.createElement('span');
+      status.textContent = hidden ? 'Skipped in deck' : (i === currentIndex ? 'Current slide' : 'Visible');
+
+      const hideToggleBtn = document.createElement('button');
+      hideToggleBtn.type = 'button';
+      hideToggleBtn.className = 'thumb-hide-btn';
+      hideToggleBtn.textContent = hidden ? 'Restore' : 'Hide';
+      hideToggleBtn.setAttribute('aria-label', `${hidden ? 'Restore' : 'Hide'} ${slide.dataset.title || `Slide ${i + 1}`}`);
+      hideToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleHideSlide(i);
+      });
+
+      foot.append(status, hideToggleBtn);
+      card.append(jumpBtn, foot);
+      frag.appendChild(card);
     });
     overviewGrid.replaceChildren(frag);
   }
@@ -248,6 +583,8 @@
   function populateReader(idx) {
     if (!readerBody) return;
     const slide = slides[idx];
+    const vis = getVisibleIndices();
+    const visPos = vis.indexOf(idx);
     const title = slide.dataset.title || `Slide ${idx + 1}`;
     const rawLines = [];
     slide.querySelectorAll('.el-text').forEach((box) => {
@@ -259,7 +596,7 @@
 
     const container = document.createElement('div');
     const h = document.createElement('h3');
-    h.textContent = `${idx + 1}/${slides.length}: ${title}`;
+    h.textContent = `${visPos >= 0 ? visPos + 1 : idx + 1}/${vis.length}: ${title}`;
     container.appendChild(h);
 
     if (rawLines.length) {
@@ -299,7 +636,7 @@
     viewport.classList.remove('is-idle');
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
-      if (!overviewDialog?.open && !readerDialog?.open && !daySwitcher?.matches(':popover-open')) {
+      if (!editMode && !overviewDialog?.open && !readerDialog?.open && !daySwitcher?.matches(':popover-open')) {
         viewport.classList.add('is-idle');
       }
     }, 3200);
@@ -308,9 +645,22 @@
   prevBtn?.addEventListener('click', (e) => prevAction(e.shiftKey));
   nextBtn?.addEventListener('click', (e) => nextAction(e.shiftKey));
   revealAllBtn?.addEventListener('click', toggleRevealAll);
+  hideBtn?.addEventListener('click', () => toggleHideSlide(currentIndex));
+  editBtn?.addEventListener('click', () => setEditMode(!editMode));
+  editDoneBtn?.addEventListener('click', () => setEditMode(false));
+  editResetBtn?.addEventListener('click', resetCurrentSlideEdits);
+  unhideAllBtn?.addEventListener('click', unhideAllSlides);
 
-  // Click on slide canvas advances next (unless selecting text or clicking link/button)
+  // Live persist edits inside stage only when editMode is strictly active
+  stageFrame?.addEventListener('input', () => {
+    if (!editMode) return;
+    if (editSavedStatus) editSavedStatus.textContent = 'Saving…';
+    serializeSlideEdits(currentIndex);
+  });
+
+  // Click on slide canvas advances next unless in editMode, selecting text, or clicking link/button
   stageFrame?.addEventListener('click', (e) => {
+    if (editMode) return;
     if (e.target.closest('a, button, dialog, [popover]')) return;
     if (window.getSelection()?.toString()) return;
     nextAction(false);
@@ -342,6 +692,13 @@
       }
       return;
     }
+    if (e.target && e.target.isContentEditable) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.target.blur();
+      }
+      return;
+    }
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
     switch (e.key) {
@@ -358,18 +715,27 @@
         e.preventDefault();
         prevAction(e.shiftKey);
         break;
-      case 'Home':
+      case 'Home': {
         e.preventDefault();
-        setActiveSlide(0, -1, true, false);
+        const vis = getVisibleIndices();
+        if (vis.length) setActiveSlide(vis[0], -1, true, false);
         break;
-      case 'End':
+      }
+      case 'End': {
         e.preventDefault();
-        setActiveSlide(slides.length - 1, 1, true, false);
+        const vis = getVisibleIndices();
+        if (vis.length) setActiveSlide(vis[vis.length - 1], 1, true, false);
         break;
+      }
       case 'a':
       case 'A':
         e.preventDefault();
         toggleRevealAll();
+        break;
+      case 'h':
+      case 'H':
+        e.preventDefault();
+        toggleHideSlide(currentIndex);
         break;
       case 'f':
       case 'F':
@@ -396,7 +762,7 @@
     }
   });
 
-  // Touch swipe navigation
+  // Touch swipe navigation (disabled while editing text cleanly)
   let touchStartX = 0;
   let touchStartY = 0;
   viewport?.addEventListener('touchstart', (e) => {
@@ -407,7 +773,7 @@
   }, { passive: true });
 
   viewport?.addEventListener('touchend', (e) => {
-    if (e.changedTouches.length !== 1) return;
+    if (editMode || e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {

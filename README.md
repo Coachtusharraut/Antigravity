@@ -18,8 +18,10 @@ Day-wise interactive HTML presentations converted from Coach Tushar Raut's 195-s
 - `←` — Step back (or return to previous slide)
 - `Shift + →` / `Shift + ←` — Jump directly to next / previous slide (skip steps)
 - `A` — Toggle Show All items on the current slide
+- `H` (or **Hide** button) — Hide the current slide from presentation (skipped during navigation; restore anytime via **Grid**)
+- **Edit** button — Activates optional text editing on the current slide (strictly locked unless pressed; auto-saved locally in browser with **Reset Slide** option)
 - `F` — Toggle Fullscreen
-- `G` — Open Slide Overview Grid
+- `G` — Open Slide Overview Grid (jump, hide, or restore hidden slides)
 - `N` — Open Text Reader & Speaker Notes
 - `D` — Switch Day Presentation
 - Swipe left / right — Next / Previous step on touch devices
