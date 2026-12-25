@@ -156,8 +156,8 @@ html, body {
 
 .p-bullet {
   display: flex;
-  align-items: flex-start;
-  gap: calc(10 * var(--u));
+  align-items: baseline;
+  gap: calc(7 * var(--u));
   margin: 0;
   padding: 0;
   line-height: var(--lh, 1.25);
@@ -166,13 +166,15 @@ html, body {
 .p-bullet-mark {
   flex: 0 0 auto;
   display: inline-block;
-  min-inline-size: calc(16 * var(--u));
-  text-align: center;
+  min-inline-size: calc(20 * var(--u));
+  text-align: start;
+  line-height: inherit;
 }
 
 .p-bullet-text {
   flex: 1 1 auto;
   min-inline-size: 0;
+  line-height: inherit;
 }
 
 /* Top Progress Bar */
@@ -522,16 +524,49 @@ dialog.deck-dialog::backdrop {
 }
 
 @media (max-width: 640px) {
-  .ctrl-label {
+  .ctrl-label,
+  .ctrl-sep {
     display: none;
   }
   .controls-bar {
-    gap: 3px;
-    padding: 5px 8px;
+    gap: 1px;
+    padding: 4px 5px;
+    max-inline-size: calc(100dvw - 10px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .controls-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .ctrl-btn,
+  .slide-counter,
+  .step-pill {
+    flex: 0 0 auto;
   }
   .ctrl-btn {
-    min-inline-size: 34px;
-    min-block-size: 34px;
-    padding: 0 7px;
+    min-inline-size: 24px;
+    min-block-size: 32px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  .ctrl-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .ctrl-btn.day-pill {
+    padding-inline: 6px;
+    font-size: 9.5px;
+    max-inline-size: 98px;
+    justify-content: flex-start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .slide-counter {
+    font-size: 11px;
+    padding: 0 3px;
+  }
+  .step-pill {
+    font-size: 10px;
+    padding: 1px 5px;
   }
 }

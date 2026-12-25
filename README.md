@@ -5,7 +5,7 @@ Day-wise interactive HTML presentations converted from Coach Tushar Raut's 195-s
 ## Live Presentations (GitHub Pages)
 
 - **Hub (All Days):** https://coachtusharraut.github.io/Antigravity/
-- **Introduction & Pre-Day Prep (24 slides):** https://coachtusharraut.github.io/Antigravity/intro.html
+- **Introduction & Pre-Day Prep (22 slides):** https://coachtusharraut.github.io/Antigravity/intro.html
 - **Day 1 — The Cleanse Mindset (18 slides):** https://coachtusharraut.github.io/Antigravity/day-1.html
 - **Day 2 — Power of Greens & The 6 NOs (24 slides):** https://coachtusharraut.github.io/Antigravity/day-2.html
 - **Day 3 — Fiber, Fat Loss & Detox (26 slides):** https://coachtusharraut.github.io/Antigravity/day-3.html
